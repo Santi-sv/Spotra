@@ -1,4 +1,4 @@
-/* SPOTRA · Fichas (v1, 29/11/2026) — Fase 1
+/* SPOTRA · Fichas (v2, 29/11/2026) — Fase 1 · v2: primera publicación en el Foro (30)
    - Saldo de fichas en Mi perfil (fila debajo de "Editar perfil / Compartir perfil").
    - Hoja "Tus fichas": saldo, insignias, cómo se ganan y últimos movimientos.
    - Cartel de bienvenida con SPOTRI, una sola vez por cuenta (user_metadata.fichas_welcome + teléfono).
@@ -54,6 +54,7 @@
     [300, { es: 'Tu primera batalla ganada', pt: 'Sua primeira batalha vencida', en: 'Your first battle won' }],
     [40,  { es: 'Cada batalla ganada', pt: 'Cada batalha vencida', en: 'Each battle won' }],
     [50,  { es: 'Perfil completo', pt: 'Perfil completo', en: 'Complete profile' }],
+    [30,  { es: 'Tu primera publicación en el Foro', pt: 'Sua primeira publicação no Fórum', en: 'Your first Forum post' }],
     [200, { es: '100 seguidores (y hasta 10.000 con 30.000)', pt: '100 seguidores (e até 10.000 com 30.000)', en: '100 followers (up to 10,000 at 30,000)' }]
   ];
 
@@ -64,6 +65,7 @@
       case 'profile': return pick({ es: 'Perfil completo', pt: 'Perfil completo', en: 'Complete profile' });
       case 'spot': return pick({ es: 'Spot aprobado', pt: 'Spot aprovado', en: 'Spot approved' }) + n;
       case 'photo': return pick({ es: 'Primera foto', pt: 'Primeira foto', en: 'First photo' }) + n;
+      case 'post_first': return pick({ es: 'Primera publicación', pt: 'Primeira publicação', en: 'First post' });
       case 'battle_first': return pick({ es: 'Primera batalla creada', pt: 'Primeira batalha criada', en: 'First battle created' });
       case 'battle_first_win': return pick({ es: 'Primera batalla ganada', pt: 'Primeira batalha vencida', en: 'First battle won' });
       case 'battle_win': return pick({ es: 'Batalla ganada', pt: 'Batalha vencida', en: 'Battle won' }) + n;
