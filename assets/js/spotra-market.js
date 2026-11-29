@@ -1,4 +1,6 @@
-/* SPOTRA · Market C2C (v12, estilo Facebook Marketplace)
+/* SPOTRA · Market C2C (v13, estilo Facebook Marketplace)
+   - v13 (29/11/2026): al abrir un producto ajeno se anota la visita (listing_view): el vendedor recibe
+     cada 3 días cuántas personas lo vieron. Solo riders con cuenta; una vez por producto por apertura de la app.
    - v12 (18/11/2026): en tu propio producto, botón "Marcar como vendido" arriba (donde los demás ven el WhatsApp).
    - v11 (18/11/2026): "Ver perfil" del vendedor abre su perfil de Market (calificaciones, ventas, productos);
      "Marcar vendido" pregunta a quién se lo vendiste (lo arma spotra-market-rating.js).
@@ -128,6 +130,15 @@
   let meCache = null;   /* v10: tu id, para saber si un producto es tuyo sin esperar */
   async function uid(){ try { meCache = await B().getUserId(); return meCache; } catch(e){ return null; } }
   window.addEventListener('spotra-user', () => { meCache = null; });
+  /* v13: anotar la visita (el servidor ignora al vendedor, productos no aprobados y repeticiones) */
+  const viewed = new Set();
+  async function trackView(l){
+    if(!l || !l.id || l.sold || l.status !== 'approved' || viewed.has(l.id)) return;
+    const me = meCache || await uid();
+    if(!me || me === l.sellerId) return;
+    viewed.add(l.id);
+    try { const c = await db(); if(c) await c.rpc('listing_view', { p_id: l.id }); } catch(e){}
+  }
 
   /* ================= Estructura ================= */
   function shell(){
@@ -418,6 +429,7 @@
     const wa = num && !l.sold ? `https://wa.me/${num}?text=${encodeURIComponent(msg)}` : '';
     const photos = l.photos.length ? l.photos : [''];
     const own = !!meCache && meCache === l.sellerId;
+    if(!own) trackView(l);
     main.innerHTML = `<button type="button" class="mk-back" data-mk-back>${ICON.back}<span>${esc(t('Volver al market'))}</span></button>
       <div class="mk-detail">
         <div class="mk-gallery-wrap">
