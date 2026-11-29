@@ -1,6 +1,7 @@
 /* SPOTRA · Notificaciones de la campana
    Avisos que crea el servidor: alguien te siguió, le dio me gusta o comentó tu publicación, se sumó a tu sesión.
    Punto rojo con la cantidad sin leer; al abrir la campana se marcan como leídas.
+   29/11/2026 (v6): aviso del Market "X personas vieron tu publicación en los últimos 3 días"; al tocarlo se abre el producto.
    18/11/2026 (v5): avisos del Market (te vendieron algo: confirmalo / calificá la venta); al tocarlos se abre la hoja.
    16/11/2026 (v4): avisos de Batallas (aceptaron tu batalla / terminó tu batalla); al tocarlos se abre la batalla.
    24/10/2026 (v3): solicitudes para seguir a un menor (Aceptar / Rechazar en la misma campana)
@@ -36,6 +37,12 @@
     if(n.kind === 'battle_accept') return ({ es: `${who} aceptó tu batalla. Ya se puede votar`, pt: `${who} aceitou sua batalha. Já dá para votar`, en: `${who} accepted your battle. Voting is open` })[L] + snippet;
     if(n.kind === 'market_confirm') return ({ es: `${who} dice que te vendió algo. ¿Lo compraste?`, pt: `${who} diz que te vendeu algo. Você comprou?`, en: `${who} says they sold you something. Did you buy it?` })[L] + snippet;
     if(n.kind === 'market_rate') return ({ es: `${who} confirmó la compra. Calificalo`, pt: `${who} confirmou a compra. Avalie`, en: `${who} confirmed the purchase. Rate them` })[L] + snippet;
+    if(n.kind === 'market_views'){
+      const c = Math.max(1, Number(n.ref_count) || 1), q = `<b>${esc(String(n.ref_text || '').slice(0, 50))}</b>`;
+      return (c === 1
+        ? ({ es: `<b>1 persona</b> vio tu publicación ${q} en los últimos 3 días`, pt: `<b>1 pessoa</b> viu seu anúncio ${q} nos últimos 3 dias`, en: `<b>1 person</b> saw your listing ${q} in the last 3 days` })
+        : ({ es: `<b>${c} personas</b> vieron tu publicación ${q} en los últimos 3 días`, pt: `<b>${c} pessoas</b> viram seu anúncio ${q} nos últimos 3 dias`, en: `<b>${c} people</b> saw your listing ${q} in the last 3 days` }))[L];
+    }
     if(n.kind === 'battle_result') return ({ es: `Terminó tu batalla contra ${who}. Mirá el resultado`, pt: `Sua batalha contra ${who} terminou. Veja o resultado`, en: `Your battle against ${who} is over. See the result` })[L] + snippet;
     return who;
   }
@@ -50,6 +57,7 @@
     battle_accept: '<path d="M5 4l9 9M14 4l-3 3M4 14l6 6M19 4 8 15M16 14l4 4M14 20l6-6"/>',
     battle_result: '<path d="M5 4l9 9M14 4l-3 3M4 14l6 6M19 4 8 15M16 14l4 4M14 20l6-6"/>',
     market_confirm: '<path d="M5 8h14l-1 12H6Z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+    market_views: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     market_rate: '<path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8Z"/>'
   };
 
@@ -70,7 +78,7 @@
     if(!items.length){ box.innerHTML = `<div class="nt-empty">${esc(t('Sin novedades por ahora.'))}</div>`; return; }
     box.innerHTML = items.map(n => {
       const av = n.actor_avatar ? `style="background-image:url('${esc(n.actor_avatar)}')"` : '';
-      if(n.kind === 'spot_approved') n.actor_name = 'SPOTRA';
+      if(n.kind === 'spot_approved' || n.kind === 'market_views') n.actor_name = 'SPOTRA';
       const avHTML = `<span class="nt-av${n.actor_avatar ? ' has-img' : ''}" ${av}>${n.actor_avatar ? '' : esc(String(n.actor_name || 'R').charAt(0).toUpperCase())}<i class="nt-k nt-${esc(n.kind)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICON[n.kind] || ''}</svg></i></span>`;
       if(n.kind === 'follow_request' && n.actor_id){
         const L = lang();
@@ -89,7 +97,7 @@
     if(!c) return;
     try { uid = await B().getUserId(); } catch(e){ uid = null; }
     if(!uid){ items = []; paintDot(); render(); return; }
-    const { data, error } = await c.from('notifications').select('id, kind, actor_id, actor_name, actor_avatar, ref_id, ref_text, created_at, read_at').order('created_at', { ascending: false }).limit(40);
+    const { data, error } = await c.from('notifications').select('id, kind, actor_id, actor_name, actor_avatar, ref_id, ref_text, ref_count, created_at, read_at').order('created_at', { ascending: false }).limit(40);
     if(error) return;
     items = data || [];
     paintDot(); render();
@@ -129,6 +137,7 @@
       return;
     }
     if((n.kind === 'market_confirm' || n.kind === 'market_rate') && n.ref_id && window.SpotraMarketRating){ window.SpotraMarketRating.openSale(n.ref_id); return; }
+    if(n.kind === 'market_views' && n.ref_id && window.SpotraMarket){ window.SpotraMarket.openById(n.ref_id); return; }
     if((n.kind === 'battle_accept' || n.kind === 'battle_result') && n.ref_id && window.SpotraBattles){ window.SpotraBattles.openById(n.ref_id); return; }
     if((n.kind === 'session_join' || n.kind === 'spot_approved') && window.setRoute) window.setRoute('map');
   });
@@ -142,6 +151,7 @@
       + '.nt-reqwho{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer}'
       + '.nt-reqbtns{display:flex;gap:6px;width:100%;padding-left:56px}'
       + '.nt-reqbtns .fl-btn{flex:1}'
+      + '.nt-market_views{background:#2ee84d;color:#06130a}'
       + '.nt-follow_request{background:#5aa9ff}.nt-follow_accept{background:#2ee84d;color:#06130a}';
     document.head.appendChild(st);
   })();
